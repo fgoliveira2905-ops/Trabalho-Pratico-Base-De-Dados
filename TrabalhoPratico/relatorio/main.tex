@@ -1,0 +1,815 @@
+% ============================================================================
+% Template LaTeX para Relatorio Tecnico (Overleaf / pdfLaTeX)
+% Universidade da Beira Interior - Faculdade de Engenharia - DI
+% Licenciatura em Engenharia Informatica - Bases de Dados (2026/2027)
+% Trabalho Pratico: Sistema de Rastreabilidade dos Produtos Vendidos numa
+%                   Rede de Supermercados
+%
+% Como usar no Overleaf:
+%   1. Criar um novo projeto em branco no Overleaf.
+%   2. Substituir o conteudo de main.tex por este ficheiro (ou fazer upload).
+%   3. Fazer upload das imagens (logotipos UBI/FE/DI, diagramas ERDPlus,
+%      capturas de ecra das aplicacoes A, B e C, graficos matplotlib) para
+%      uma pasta "imagens/".
+%   4. Compilar com pdfLaTeX (compila de imediato mesmo antes de adicionar
+%      as imagens, gracas aos placeholders integrados).
+% ============================================================================
+
+\begin{filecontents}{referencias.bib}
+@book{elmasri2016,
+  author    = {Ramez Elmasri and Shamkant B. Navathe},
+  title     = {Fundamentals of Database Systems},
+  edition   = {7},
+  publisher = {Pearson},
+  year      = {2016}
+}
+
+@book{silberschatz2020,
+  author    = {Abraham Silberschatz and Henry F. Korth and S. Sudarshan},
+  title     = {Database System Concepts},
+  edition   = {7},
+  publisher = {McGraw-Hill Education},
+  year      = {2020}
+}
+
+@online{mssql_docs,
+  author  = {{Microsoft}},
+  title   = {SQL Server Technical Documentation},
+  year    = {2026},
+  url     = {https://learn.microsoft.com/en-us/sql/sql-server/},
+  urldate = {2026-12-18}
+}
+
+@online{mssql_hashbytes,
+  author  = {{Microsoft}},
+  title   = {HASHBYTES (Transact-SQL)},
+  year    = {2026},
+  url     = {https://learn.microsoft.com/en-us/sql/t-sql/functions/hashbytes-transact-sql},
+  urldate = {2026-12-18}
+}
+
+@online{gs1_standards,
+  author  = {{GS1}},
+  title   = {GS1 Standards: GTIN (EAN) and Global Location Number (GLN)},
+  year    = {2026},
+  url     = {https://www.gs1.org/standards},
+  urldate = {2026-12-18}
+}
+
+@online{pyodbc_docs,
+  author  = {{pyodbc Contributors}},
+  title   = {pyodbc -- Python ODBC Bridge},
+  year    = {2026},
+  url     = {https://github.com/mkleehammer/pyodbc/wiki},
+  urldate = {2026-12-18}
+}
+
+@online{tkinter_docs,
+  author  = {{Python Software Foundation}},
+  title   = {tkinter -- Python interface to Tcl/Tk},
+  year    = {2026},
+  url     = {https://docs.python.org/3/library/tkinter.html},
+  urldate = {2026-12-18}
+}
+
+@online{openfoodfacts,
+  author  = {{Open Food Facts}},
+  title   = {Open Food Facts -- Base de Dados Aberta de Produtos Alimentares},
+  year    = {2026},
+  url     = {https://pt.openfoodfacts.org/},
+  urldate = {2026-12-18}
+}
+\end{filecontents}
+
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- Codificacao, Idioma e Fontes ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[portuguese]{babel}
+\usepackage{csquotes}
+
+% --- Layout da Pagina ---
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+
+% --- Cabecalhos e Rodapes ---
+\usepackage{fancyhdr}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small Bases de Dados 2026/2027}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Estilo para paginas de inicio de capitulo
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% --- Estilo Moderno dos Capitulos (limpo e compacto) ---
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]
+  {\normalfont\LARGE\bfseries}
+  {\thechapter\quad}{0pt}{}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+
+% --- Graficos, Tabelas, Cores e Listas ---
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+
+% Cores institucionais / destaque
+\definecolor{ubiBlue}{RGB}{0,62,126}
+\definecolor{codeBg}{RGB}{247,248,250}
+\definecolor{codeFrame}{RGB}{210,215,222}
+\definecolor{codeKw}{RGB}{0,70,160}
+\definecolor{codeCom}{RGB}{90,120,90}
+\definecolor{codeStr}{RGB}{163,21,21}
+
+% --- Listagens de Codigo (SQL e Python com suporte a acentos UTF-8) ---
+\usepackage{listings}
+\lstset{
+  backgroundcolor=\color{codeBg},
+  frame=single,
+  rulecolor=\color{codeFrame},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codeKw}\bfseries,
+  commentstyle=\color{codeCom}\itshape,
+  stringstyle=\color{codeStr},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=8pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  tabsize=4,
+  showstringspaces=false,
+  captionpos=b,
+  inputencoding=utf8,
+  extendedchars=true,
+  literate=
+    {á}{{\'a}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ã}{{\~a}}1
+    {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1
+    {ó}{{\'o}}1 {ô}{{\^o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1
+    {ç}{{\c{c}}}1
+    {Á}{{\'A}}1 {À}{{\`A}}1 {Â}{{\^A}}1 {Ã}{{\~A}}1
+    {É}{{\'E}}1 {Ê}{{\^E}}1 {Í}{{\'I}}1
+    {Ó}{{\'O}}1 {Ô}{{\^O}}1 {Õ}{{\~O}}1 {Ú}{{\'U}}1
+    {Ç}{{\c{C}}}1 {°}{{\textdegree}}1 {−}{{-}}1
+}
+
+\lstdefinelanguage{TSQL}{
+  morekeywords={SELECT,FROM,WHERE,INSERT,INTO,VALUES,UPDATE,SET,DELETE,CREATE,ALTER,DROP,
+    TABLE,VIEW,PROCEDURE,FUNCTION,TRIGGER,INDEX,ROLE,LOGIN,USER,DATABASE,CONSTRAINT,
+    PRIMARY,KEY,FOREIGN,REFERENCES,UNIQUE,CHECK,NOT,NULL,DEFAULT,IDENTITY,
+    BEGIN,END,TRANSACTION,COMMIT,ROLLBACK,TRY,CATCH,THROW,EXEC,DECLARE,RETURN,RETURNS,
+    IF,ELSE,WHILE,AS,ON,AFTER,INSTEAD,OF,INNER,LEFT,RIGHT,JOIN,OUTER,APPLY,CROSS,
+    GROUP,BY,ORDER,ASC,DESC,HAVING,TOP,DISTINCT,AND,OR,IN,EXISTS,CASE,WHEN,THEN,
+    GRANT,REVOKE,DENY,GO,NOCOUNT,XACT_ABORT,OUTPUT,WITH,UPDLOCK,HOLDLOCK,
+    INT,BIGINT,BIT,DATE,DATETIME,NUMERIC,VARCHAR,NVARCHAR,CHAR,HASHBYTES,CONVERT},
+  sensitive=false,
+  morecomment=[l]{--},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]'
+}
+
+% --- Bibliografia (Norma IEEE via biblatex; compila em Overleaf e localmente) ---
+\usepackage[backend=bibtex,style=ieee,sorting=none]{biblatex}
+\addbibresource{referencias.bib}
+
+% --- Hiperligacoes (carregar por ultimo) ---
+\usepackage[
+  colorlinks=true,
+  linkcolor=ubiBlue,
+  citecolor=ubiBlue,
+  urlcolor=ubiBlue,
+  pdftitle={Sistema de Rastreabilidade dos Produtos Vendidos numa Rede de Supermercados},
+  pdfauthor={Grupo de Bases de Dados - UBI}
+]{hyperref}
+
+% --- Macro auxiliar para placeholders de imagens (substituir por \includegraphics) ---
+\newcommand{\placeholderimg}[2][5cm]{%
+  \fcolorbox{gray!60}{gray!8}{%
+    \parbox[c][#1][c]{0.88\textwidth}{%
+      \centering\color{gray!80}\small\textbf{[Placeholder de Imagem]}\\[4pt]
+      #2\\[4pt]
+      \footnotesize\textit{(Substituir por \texttt{\textbackslash includegraphics[width=0.9\textbackslash textwidth]\{imagens/ficheiro.png\}})}%
+    }%
+  }%
+}
+
+% --- Informacoes do Grupo (PREENCHER POR ORDEM CRESCENTE DO NUMERO DE ALUNO) ---
+\newcommand{\tituloTrabalho}{Sistema de Rastreabilidade dos Produtos Vendidos numa Rede de Supermercados}
+\newcommand{\alunoUmNumero}{aXXXXX}
+\newcommand{\alunoUmNome}{Nome do Elemento 1}
+\newcommand{\alunoDoisNumero}{aYYYYY}
+\newcommand{\alunoDoisNome}{Nome do Elemento 2}
+\newcommand{\alunoTresNumero}{aZZZZZ}
+\newcommand{\alunoTresNome}{Nome do Elemento 3}
+\newcommand{\turnoPratico}{TPX}
+\newcommand{\localData}{Covilhã, Janeiro de 2027}
+
+% ============================================================================
+\begin{document}
+
+% ============================================================================
+% CAPA (Sec. 19 do Enunciado)
+% ============================================================================
+\pagenumbering{alph}
+\begin{titlepage}
+  \centering
+
+  % Logotipos UBI e DI (2 logotipos no topo + 1 imagem ilustrativa ao centro = 3 imagens na capa)
+  \begin{minipage}{0.45\textwidth}
+    \raggedright
+    % \includegraphics[height=2.0cm]{imagens/logo_ubi.png}
+    \fcolorbox{gray!50}{gray!8}{\parbox[c][1.8cm][c]{0.85\linewidth}{\centering\scriptsize Logo Universidade da Beira Interior (UBI)}}
+  \end{minipage}\hfill
+  \begin{minipage}{0.45\textwidth}
+    \raggedleft
+    % \includegraphics[height=2.0cm]{imagens/logo_di.png}
+    \fcolorbox{gray!50}{gray!8}{\parbox[c][1.8cm][c]{0.85\linewidth}{\centering\scriptsize Logo Departamento de Informática (DI)}}
+  \end{minipage}
+
+  \vspace{1.0cm}
+  {\large \textbf{Universidade da Beira Interior}}\\[2pt]
+  {\normalsize Faculdade de Engenharia -- Departamento de Informática}\\[4pt]
+  {\normalsize Licenciatura em Engenharia Informática}\\[4pt]
+  {\normalsize Unidade Curricular: \textbf{Bases de Dados} (2026/2027)}
+
+  \vspace{1.2cm}
+  {\color{ubiBlue}\rule{\textwidth}{1.2pt}}\\[0.4cm]
+  {\LARGE \bfseries \tituloTrabalho}\\[0.3cm]
+  {\large Trabalho Prático -- Relatório Técnico}\\[0.2cm]
+  {\color{ubiBlue}\rule{\textwidth}{1.2pt}}
+
+  \vspace{1.0cm}
+  % Imagem ilustrativa do trabalho
+  \placeholderimg[5.0cm]{Imagem ilustrativa da cadeia de rastreabilidade alimentar / BookLedger}
+
+  \vspace{1.0cm}
+  \begin{tabular}{rl}
+    \textbf{Elementos do Grupo:} & \alunoUmNumero\ -- \alunoUmNome \\
+    \textit{(ordem crescente do n.º)} & \alunoDoisNumero\ -- \alunoDoisNome \\
+                                 & \alunoTresNumero\ -- \alunoTresNome \\[8pt]
+    \textbf{Docentes:}           & Prof. João Muranho \quad|\quad Prof. Rui Cardoso \\
+    \textbf{Turno Prático:}      & \turnoPratico \\
+  \end{tabular}
+
+  \vfill
+  {\large \localData}
+\end{titlepage}
+
+% ============================================================================
+% ELEMENTOS INICIAIS (Numeracao Romana)
+% ============================================================================
+\pagenumbering{roman}
+
+% --- Agradecimentos ---
+\chapter*{Agradecimentos}
+\phantomsection
+\addcontentsline{toc}{chapter}{Agradecimentos}
+
+\textit{[Escrever aqui os agradecimentos do grupo aos docentes da unidade curricular de Bases de Dados, colegas e demais pessoas ou instituições que contribuíram para a realização deste trabalho.]}
+
+\clearpage
+
+% --- Resumo e 5 Palavras-Chave por Ordem Alfabetica ---
+\chapter*{Resumo}
+\phantomsection
+\addcontentsline{toc}{chapter}{Resumo}
+
+\textit{[Escrever aqui o resumo do trabalho com aproximadamente \textbf{300 palavras}, cobrindo: o contexto da rastreabilidade alimentar numa rede de supermercados, o problema da adulteração de registos na cadeia de fornecimento, a solução concebida (modelo conceptual DER e modelo relacional na 3FN em Microsoft SQL Server, mecanismo BookLedger baseado em encadeamento criptográfico SHA-256, alertas automáticos, controlo de acessos por perfis e as três aplicações cliente em Python/Tkinter), os principais testes realizados e as conclusões obtidas.]}
+
+\vspace{1cm}
+\noindent\textbf{Palavras-chave:} Base de dados relacional; Blockchain; Microsoft SQL Server; Rastreabilidade alimentar; Segurança da informação.
+% NOTA: Confirmar que as 5 palavras-chave finais estao estritamente por ORDEM ALFABETICA!
+
+\clearpage
+
+% --- Indice Geral ---
+\tableofcontents
+\clearpage
+
+% --- Lista de Abreviaturas e Siglas ---
+\chapter*{Lista de Abreviaturas e Siglas}
+\phantomsection
+\addcontentsline{toc}{chapter}{Lista de Abreviaturas e Siglas}
+
+\begin{longtable}{>{\bfseries}p{2.6cm} >{\raggedright\arraybackslash}p{11.8cm}}
+  \toprule
+  Sigla & Descrição \\
+  \midrule
+  \endhead
+  3FN   & Terceira Forma Normal \\
+  ASAE  & Autoridade de Segurança Alimentar e Económica \\
+  BD    & Base de Dados \\
+  CSV   & \textit{Comma-Separated Values} (ficheiro de valores separados por delimitador) \\
+  DDL   & \textit{Data Definition Language} \\
+  DER   & Diagrama Entidade-Relacionamento \\
+  DGAV  & Direção-Geral de Alimentação e Veterinária \\
+  DI    & Departamento de Informática \\
+  DML   & \textit{Data Manipulation Language} \\
+  EAN   & \textit{European Article Number} (código internacional de artigo) \\
+  FE    & Faculdade de Engenharia \\
+  FK    & \textit{Foreign Key} (chave estrangeira) \\
+  GLN   & \textit{Global Location Number} (identificador internacional GS1 de empresas e locais) \\
+  GS1   & Organização internacional de normas para cadeias de fornecimento \\
+  NIPC  & Número de Identificação de Pessoa Coletiva \\
+  ODBC  & \textit{Open Database Connectivity} \\
+  PK    & \textit{Primary Key} (chave primária) \\
+  RF    & Requisito Funcional \\
+  RNF   & Requisito Não Funcional \\
+  SGBD  & Sistema de Gestão de Bases de Dados \\
+  SHA-256 & \textit{Secure Hash Algorithm} de 256 bits \\
+  SQL   & \textit{Structured Query Language} \\
+  UBI   & Universidade da Beira Interior \\
+  UC    & Unidade Curricular \\
+  UDF   & \textit{User-Defined Function} (função definida pelo utilizador) \\
+  \bottomrule
+\end{longtable}
+\clearpage
+
+% --- Lista de Figuras ---
+\phantomsection
+\addcontentsline{toc}{chapter}{Lista de Figuras}
+\listoffigures
+\clearpage
+
+% --- Lista de Tabelas ---
+\phantomsection
+\addcontentsline{toc}{chapter}{Lista de Tabelas}
+\listoftables
+\clearpage
+
+% ============================================================================
+% CORPO DO RELATORIO (Numeracao Arabe)
+% ============================================================================
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ----------------------------------------------------------------------------
+% 1. INTRODUCAO
+% ----------------------------------------------------------------------------
+\chapter{Introdução}
+
+\section{Enquadramento}
+\textit{[Apresentar o contexto do setor alimentar e a necessidade de rastrear produtos desde a origem (como o caso de estudo do bacalhau pescado na Noruega) até à prateleira da loja, garantindo transparência e confiança ao consumidor.]}
+
+\section{Motivação}
+\textit{[Explicar os riscos de alteração, omissão ou falsificação de informação entre intervenientes da cadeia de fornecimento e justificar o recurso a um livro-razão imutável (\textit{BookLedger}) inspirado em \textit{blockchain}, combinado com controlo de acessos no SGBD.]}
+
+\section{Objetivos}
+Os principais objetivos deste trabalho prático são:
+\begin{enumerate}
+  \item Modelar conceptualmente (DER) e relacionalmente (até à 3FN) um sistema genérico de rastreabilidade centrado em produtos (EAN) e lotes.
+  \item Implementar a base de dados em Microsoft SQL Server~\cite{mssql_docs}, incluindo restrições de integridade, \textit{stored procedures}, funções definidas pelo utilizador (UDF), \textit{triggers}, vistas, índices e controlo de acessos por perfil.
+  \item Garantir a imutabilidade e auditabilidade dos registos através do mecanismo \textit{BookLedger} com encadeamento SHA-256~\cite{mssql_hashbytes}.
+  \item Implementar mecanismos automáticos de geração e gestão de alertas (quebra da cadeia de frio, atrasos, validade e recolha).
+  \item Desenvolver três aplicações cliente em Python (Tkinter) com acesso via \texttt{pyodbc}~\cite{pyodbc_docs}, correspondentes aos perfis de produtores/intermediários, gestores de loja e consumidor/administrador.
+\end{enumerate}
+
+\section{Organização do Documento}
+\textit{[Descrever brevemente o conteúdo de cada capítulo do relatório (Capítulos 2 a 14).]}
+
+% ----------------------------------------------------------------------------
+% 2. APLICACAO CLIENTE/SERVIDOR SOBRE BASES DE DADOS
+% ----------------------------------------------------------------------------
+\chapter{Aplicação Cliente/Servidor sobre Bases de Dados}
+
+\section{Arquitetura Cliente/Servidor}
+\textit{[Descrever a arquitetura de duas camadas adotada: servidor centralizado Microsoft SQL Server que concentra os dados, a lógica crítica de integridade/BookLedger/alertas e o controlo de acessos, e as três aplicações cliente desktop em Python (Tkinter) que comunicam com o servidor via ODBC.]}
+
+\begin{figure}[H]
+  \centering
+  \placeholderimg[5.5cm]{Diagrama da arquitetura cliente/servidor (Apps A, B e C $\leftrightarrow$ pyodbc/ODBC $\leftrightarrow$ SQL Server)}
+  \caption{Arquitetura cliente/servidor do sistema de rastreabilidade.}
+  \label{fig:arquitetura}
+\end{figure}
+
+\section{Microsoft SQL Server e Configuração do Acesso}
+\textit{[Descrever a versão do Microsoft SQL Server utilizada (ex.: SQL Server 2022 em Docker/Windows), configuração da instância, porta TCP 1433, autenticação SQL Server (\textit{Mixed Mode}), criação dos \textit{logins}, utilizadores e \textit{roles} por perfil, e instalação do controlador ODBC (\textit{ODBC Driver 18 for SQL Server}).]}
+
+\section{Interface em Python (Tkinter)}
+\textit{[Explicar a escolha e organização das interfaces gráficas desenvolvidas em Python com a biblioteca padrão Tkinter~\cite{tkinter_docs}, a biblioteca \texttt{matplotlib} para gráficos estatísticos e a separação em camadas: interface gráfica, lógica de aplicação e camada de acesso a dados (RNF07).]}
+
+% ----------------------------------------------------------------------------
+% 3. MODELACAO
+% ----------------------------------------------------------------------------
+\chapter{Modelação}
+
+\section{Notação Usada}
+\textit{[Indicar a notação utilizada no ERDPlus (notação Chen para o DER e notação relacional com chaves primárias sublinhadas, chaves estrangeiras \texttt{(FK)}, unicidade \texttt{(U)} e atributos opcionais \texttt{(O)}) segundo~\cite{elmasri2016,silberschatz2020}.]}
+
+\section{Opções Tomadas nas Situações Não Especificadas}
+\textit{[Listar e justificar explicitamente todas as decisões de modelação perante aspetos em aberto no enunciado, por exemplo:]}
+\begin{itemize}
+  \item \textbf{Representação de lojas como especialização de empresas:} cada loja possui um registo em \texttt{EMPRESA} (com \texttt{tipo = 'loja'} e GLN único) associado 1:1 à tabela \texttt{LOJA} (que guarda \texttt{codigo\_interno}, \texttt{cidade} e \texttt{nome\_responsavel}).
+  \item \textbf{Controlo de existências por loja:} criação da tabela associativa \texttt{DISPONIVEL\_EM(id\_lote, id\_loja, quantidade\_disponivel)} para gerir o stock disponível de cada lote em cada loja onde foi rececionado.
+  \item \textbf{Associação de utilizadores a empresas/lojas:} restrição \texttt{CHECK} em \texttt{UTILIZADOR} que garante exclusividade conforme o perfil (operadores ligados a \texttt{GLN}, gestores ligados a \texttt{id\_loja}, administradores e consumidores sem associação).
+  \item \textbf{Relacionamento M:N entre documentos e eventos:} tabela \texttt{ACOMPANHA} para permitir que um mesmo documento (ex.: notificação RASFF ou guia de transporte) acompanhe vários eventos.
+  \item \textbf{Atributo \texttt{perecivel} em \texttt{PRODUTO}:} atributo booleano (\texttt{BIT}) para suportar de forma inequívoca a regra de alertas de atraso superior a 24 horas em produtos perecíveis.
+  \item \textbf{Validação global vs. por lote:} coluna \texttt{VALIDACAO.id\_lote} opcional (\texttt{NULL} indica validação global de todas as cadeias).
+\end{itemize}
+
+\section{Diagrama Entidade-Relacionamento (DER) e Evolução no ERDPlus}
+\textit{[Apresentar a evolução do DER no ERDPlus, desde a versão inicial até à versão final, comentando as alterações feitas entre iterações.]}
+
+\begin{figure}[H]
+  \centering
+  \placeholderimg[6.5cm]{DER -- Versão inicial no ERDPlus (opcional se houver iterações)}
+  \caption{Primeira iteração do Diagrama Entidade-Relacionamento no ERDPlus.}
+  \label{fig:der_v1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \placeholderimg[7.0cm]{DER -- Versão final no ERDPlus (usar TrabalhoPraticoEsquemaRelacional.png)}
+  \caption{Diagrama Entidade-Relacionamento final do sistema no ERDPlus.}
+  \label{fig:der_final}
+\end{figure}
+
+\section{Esquema Relacional e Normalização}
+\textit{[Apresentar o esquema relacional final (15 tabelas), explicar a verificação da 1FN, 2FN e 3FN (eliminação de dependências parciais e transitivas, decomposição de certificações em \texttt{CERTIFICACAO} e \texttt{CERTIFICACAO\_EMPRESA}, etc.).]}
+
+\begin{figure}[H]
+  \centering
+  \placeholderimg[7.0cm]{Esquema Relacional final no ERDPlus (usar relatoinalSchemaTrabalhoPratico.png)}
+  \caption{Esquema relacional completo da base de dados.}
+  \label{fig:relacional}
+\end{figure}
+
+\subsection{Justificação das Desnormalizações}
+\textit{[Justificar explicitamente a desnormalização pedida na Secção 6 do enunciado: a inclusão da chave estrangeira \texttt{id\_lote} na tabela \texttt{BLOCOBOOKLEDGER}, embora derivável através de \texttt{id\_evento} $\rightarrow$ \texttt{EVENTO.id\_lote}. Esta desnormalização permite: (1) indexar e percorrer diretamente a cadeia de blocos de um lote sem necessidade de junções adicionais na validação; (2) impor a restrição \texttt{UNIQUE (id\_lote, hash\_anterior)} que impede bifurcações em inserções concorrentes; e (3) obter em tempo constante o último bloco selado do lote.]}
+
+\section{Considerações sobre o Modelo Final}
+\textit{[Sintetizar a robustez do modelo face aos requisitos temporais (preservação do histórico de eventos, alertas e validações) e à generalidade para diferentes categorias de produtos (peixe, carne, fruta, hortícolas, lacticínios, charcutaria e mercearia).]}
+
+% ----------------------------------------------------------------------------
+% 4. IMPLEMENTACAO DA BASE DE DADOS
+% ----------------------------------------------------------------------------
+\chapter{Implementação da Base de Dados}
+
+\section{Tabelas e Restrições de Integridade}
+\textit{[Resumir as 15 tabelas criadas em \texttt{RastreabilidadeSupermercados}, os tipos de dados escolhidos (\texttt{NVARCHAR} para suporte Unicode, \texttt{NUMERIC} para quantidades, preços e temperaturas, \texttt{CHAR(64)} para hashes SHA-256), chaves primárias com \texttt{IDENTITY(1,1)} sempre que possível (exceto códigos naturais padronizados como \texttt{EAN} e \texttt{GLN}~\cite{gs1_standards}), chaves estrangeiras e restrições \texttt{UNIQUE}, \texttt{CHECK} e \texttt{NOT NULL}.]}
+
+\section{BookLedger: Selagem e Validação da Cadeia}
+\textit{[Explicar em detalhe o funcionamento da tabela \texttt{BLOCOBOOKLEDGER}, o bloco génese (64 zeros), o cálculo do \textit{nonce} (\texttt{CRYPT\_GEN\_RANDOM}), a concatenação determinística em \texttt{fn\_CalcularHashBloco}, o bloqueio transacional (\texttt{UPDLOCK, HOLDLOCK}) + \texttt{UNIQUE(id\_lote, hash\_anterior)} contra concorrência, e o algoritmo de validação que distingue \texttt{encadeamento\_quebrado} de \texttt{cadeia\_comprometida}.]}
+
+\begin{lstlisting}[language=TSQL, caption={Excerto da função \texttt{fn\_CalcularHashBloco} para cálculo determinístico SHA-256.}]
+CREATE FUNCTION dbo.fn_CalcularHashBloco (
+    @id_lote INT, @id_evento INT, @tipo_evento NVARCHAR(50),
+    @gln_entidade VARCHAR(20), @localizacao NVARCHAR(200),
+    @data_hora DATETIME, @temperatura NUMERIC(5,2),
+    @hash_anterior CHAR(64), @valor_aleatorio BIGINT
+)
+RETURNS CHAR(64)
+AS
+BEGIN
+    DECLARE @payload NVARCHAR(MAX) =
+        CAST(@id_lote AS NVARCHAR(20)) + N'|' +
+        CAST(@id_evento AS NVARCHAR(20)) + N'|' +
+        LOWER(LTRIM(RTRIM(@tipo_evento))) + N'|' +
+        LTRIM(RTRIM(CAST(@gln_entidade AS NVARCHAR(20)))) + N'|' +
+        LTRIM(RTRIM(@localizacao)) + N'|' +
+        CONVERT(NVARCHAR(19), @data_hora, 126) + N'|' +
+        ISNULL(CONVERT(NVARCHAR(20), @temperatura), N'NULL') + N'|' +
+        UPPER(LTRIM(RTRIM(CAST(@hash_anterior AS NVARCHAR(64))))) + N'|' +
+        CAST(@valor_aleatorio AS NVARCHAR(30));
+
+    RETURN CONVERT(CHAR(64), HASHBYTES('SHA2_256', @payload), 2);
+END;
+\end{lstlisting}
+
+\section{Funções Definidas pelo Utilizador (UDF)}
+\textit{[Descrever as 4 UDFs implementadas: \texttt{fn\_CalcularHashBloco}, \texttt{fn\_CalcularHashPalavraPasse}, \texttt{fn\_DesignacaoNivelAlerta} e \texttt{fn\_ClassificarAlerta}.]}
+
+\section{Stored Procedures}
+\textit{[Descrever as \textit{stored procedures} criadas, agrupadas por funcionalidade: registo de eventos/selagem (\texttt{sp\_RegistarEvento}), documentos (\texttt{sp\_AssociarDocumentoEvento}), receções e vendas (\texttt{sp\_RegistarRecepcaoLoja}, \texttt{sp\_RegistarVenda}), validação (\texttt{sp\_ValidarCadeiaLote}, \texttt{sp\_ValidarTodasCadeias}, \texttt{sp\_VerificarCadeiaConsumidor}), alertas (\texttt{sp\_GerarAlertas}, \texttt{sp\_ResolverAlerta}), utilizadores, importação CSV e demonstração de fraude.]}
+
+\section{Triggers}
+\textit{[Descrever os 3 triggers implementados e o seu papel:]}
+\begin{itemize}
+  \item \texttt{trg\_BLOCOBOOKLEDGER\_Imutavel}: garante a imutabilidade absoluta dos blocos (impede \texttt{UPDATE} e \texttt{DELETE}).
+  \item \texttt{trg\_EVENTO\_AlertasEEstado}: deteta automaticamente recolhas (atualizando o estado do lote), quebras da cadeia de frio ($> 30$ min vs. moderada), atrasos $> 24$h em perecíveis e excesso de alertas mensais por fornecedor.
+  \item \texttt{trg\_VENDA\_ValidarRecolhaEStock}: recusa vendas de lotes recolhidos ou sem stock suficiente, atualiza \texttt{DISPONIVEL\_EM} e marca o lote como \texttt{esgotado} quando termina.
+\end{itemize}
+
+\section{Vistas}
+\textit{[Listar e explicar as 6 vistas obrigatórias (\texttt{vw\_Ultimos5Lotes}, \texttt{vw\_ProdutosPorLoja}, \texttt{vw\_AlertasAtivos}, \texttt{vw\_ClassificacaoFornecedores}, \texttt{vw\_RastreabilidadeLote}, \texttt{vw\_EstadoCadeias}) e as 4 vistas de estatísticas (\texttt{vw\_EstatisticasGlobais}, \texttt{vw\_NovosLotesUltimoMes}, \texttt{vw\_EvolucaoQuebrasFrio}, \texttt{vw\_EstatisticasPorLoja}).]}
+
+\section{Índices}
+\textit{[Apresentar uma tabela com todos os índices não-clusterizados criados, as respetivas colunas/chaves incluídas e a justificação baseada nas consultas mais frequentes das aplicações.]}
+
+\section{Controlo de Acessos e Segurança}
+\textit{[Descrever as quatro \textit{roles} (\texttt{role\_administrador}, \texttt{role\_operador}, \texttt{role\_gestor\_loja}, \texttt{role\_consumidor}), o princípio do privilégio mínimo com \texttt{GRANT}/\texttt{DENY}, o armazenamento de palavras-passe apenas em hash SHA-256 com \textit{salt} e a complementaridade entre privilégios (prevenção) e encadeamento por hash (deteção de fraude privilegiada).]}
+
+\section{Carregamento de Dados e Povoamento}
+\textit{[Explicar o processo de carregamento dos 7 ficheiros CSV fornecidos (14 produtos, 28 empresas, 24 certificações, 5 lojas, 14 lotes, 355 eventos selados no BookLedger e 82 vendas) e o povoamento de pelo menos 10 registos nas tabelas sem CSV (\texttt{UTILIZADOR}, \texttt{ALERTA}, \texttt{VALIDACAO}), além de quaisquer dados adicionais acrescentados pelo grupo.]}
+
+% ----------------------------------------------------------------------------
+% 5. ACESSO A BASE DE DADOS
+% ----------------------------------------------------------------------------
+\chapter{Acesso à Base de Dados}
+
+\section{Ligação ao SQL Server com \texttt{pyodbc}}
+\textit{[Explicar como o módulo comum de acesso a dados das aplicações Python estabelece ligações ao Microsoft SQL Server através de \texttt{pyodbc}, usando credenciais específicas do perfil da aplicação, gestão de contexto/transações e tratamento de exceções com mensagens claras para o utilizador (RNF07).]}
+
+\section{Consultas Parametrizadas e Prevenção de Injeção de SQL}
+\textit{[Mostrar excertos reais do código Python desenvolvido pelo grupo com consultas parametrizadas (placeholders \texttt{?}) e invocação de \textit{stored procedures}.]}
+
+\begin{lstlisting}[language=Python, caption={Exemplo ilustrativo de ligação e chamada parametrizada com \texttt{pyodbc}.}]
+import pyodbc
+
+def obter_ligacao(utilizador_bd: str, password_bd: str) -> pyodbc.Connection:
+    conn_str = (
+        "DRIVER={ODBC Driver 18 for SQL Server};"
+        "SERVER=localhost,1433;"
+        "DATABASE=RastreabilidadeSupermercados;"
+        f"UID={utilizador_bd};PWD={password_bd};"
+        "TrustServerCertificate=yes;"
+    )
+    return pyodbc.connect(conn_str, autocommit=False)
+
+def registar_evento(conn, dados_evento: tuple) -> None:
+    sql = """
+        EXEC dbo.sp_RegistarEvento
+            @id_lote=?, @tipo=?, @data_hora=?, @descricao_local=?,
+            @coordenadas=?, @temperatura=?, @GLN=?, @id_utilizador=?
+    """
+    with conn.cursor() as cur:
+        cur.execute(sql, dados_evento)
+    conn.commit()
+\end{lstlisting}
+
+% ----------------------------------------------------------------------------
+% 6. APLICACOES
+% ----------------------------------------------------------------------------
+\chapter{Aplicações}
+
+\section{Funcionalidade Global e Percurso de um Lote}
+\textit{[Descrever como as três aplicações colaboram para acompanhar um lote completo — por exemplo o lote obrigatório \texttt{BAC-NOR-2026-001} (bacalhau da Noruega) — desde a captura no mar de Barents (App A), passando pela receção e venda nas cinco lojas (App B), até à consulta e validação pelo consumidor e auditoria pelo administrador (App C).]}
+
+\begin{figure}[H]
+  \centering
+  \placeholderimg[5.5cm]{Esquema da solução global e percurso do lote \texttt{BAC-NOR-2026-001} pelas Aplicações A, B e C}
+  \caption{Percurso de um lote através das três aplicações do sistema.}
+  \label{fig:percurso_lote}
+\end{figure}
+
+\section{Aplicação A -- Produtores e Intermediários}
+\subsection{Perspetiva do Utilizador}
+\textit{[Descrever os ecrãs (autenticação, gestão de lotes, registo de eventos e correções, associação de documentos, importação de CSV com pré-visualização/validação/relatório de erros, e consulta de alertas) com capturas de ecrã.]}
+
+\begin{figure}[H]
+  \centering
+  \placeholderimg[5.0cm]{Captura de ecrã da Aplicação A (Produtores e Intermediários)}
+  \caption{Interface principal da Aplicação A.}
+  \label{fig:app_a}
+\end{figure}
+
+\subsection{Perspetiva do Programador e Cenários}
+\textit{[Incluir excertos relevantes de código Python e instruções SQL/chamadas a \textit{stored procedures}, bem como os principais cenários de utilização.]}
+
+\section{Aplicação B -- Lojas}
+\subsection{Perspetiva do Utilizador}
+\textit{[Descrever os ecrãs (autenticação de gestor de loja, receção de lotes, registo de vendas e consulta de stock disponível, gestão de alertas com filtros por prioridade/nível, resolução e ativação/desativação de notificações, e estatísticas da loja) com capturas de ecrã.]}
+
+\begin{figure}[H]
+  \centering
+  \placeholderimg[5.0cm]{Captura de ecrã da Aplicação B (Lojas)}
+  \caption{Interface principal da Aplicação B.}
+  \label{fig:app_b}
+\end{figure}
+
+\subsection{Perspetiva do Programador e Cenários}
+\textit{[Incluir excertos de código Python/SQL e cenários de utilização da Aplicação B.]}
+
+\section{Aplicação C -- Consumidor e Auditoria}
+\subsection{Perspetiva do Utilizador}
+\textit{[Descrever os ecrãs do perfil Consumidor (pesquisa por código de lote ou EAN, linha cronológica, origem, empresas, certificações e verificação da cadeia) e do perfil Administrador (validação de todas as cadeias, histórico de auditoria, gestão de utilizadores, painel de estatísticas globais com gráfico \texttt{matplotlib} da evolução das quebras de frio, e ecrã de demonstração de fraude) com capturas de ecrã.]}
+
+\begin{figure}[H]
+  \centering
+  \placeholderimg[5.0cm]{Captura de ecrã da Aplicação C (Consumidor e Auditoria / Estatísticas)}
+  \caption{Interface da Aplicação C (rastreabilidade e painel de auditoria).}
+  \label{fig:app_c}
+\end{figure}
+
+\subsection{Perspetiva do Programador e Cenários}
+\textit{[Incluir excertos de código Python/SQL (incluindo integração do gráfico \texttt{matplotlib} em Tkinter) e cenários de utilização da Aplicação C.]}
+
+\section{Cumprimento dos Requisitos Funcionais e Não Funcionais}
+
+A Tabela~\ref{tab:req_func} e a Tabela~\ref{tab:req_nfunc} resumem o cumprimento dos requisitos funcionais (RF01--RF12) e não funcionais (RNF01--RNF07) definidos na Secção 5 do enunciado.
+
+\begin{longtable}{>{\bfseries}p{1.2cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{7.0cm}}
+  \caption{Matriz de cumprimento dos requisitos funcionais (RF01--RF12).}
+  \label{tab:req_func}\\
+  \toprule
+  ID & Requisito & Onde & Estado e Implementação \\
+  \midrule
+  \endfirsthead
+  \toprule
+  ID & Requisito & Onde & Estado e Implementação \\
+  \midrule
+  \endhead
+  RF01 & Carregamento de dados & Carregamento & Cumprido (\texttt{sp\_CarregarTodosCSV} / script CSV). \\
+  RF02 & Lotes & App A & Cumprido (criação e consulta por empresa). \\
+  RF03 & Registo de eventos & App A, B & Cumprido (\texttt{sp\_RegistarEvento} com selagem). \\
+  RF04 & Correções e documentos & App A & Cumprido (evento \texttt{Correcao} e \texttt{sp\_AssociarDocumentoEvento}). \\
+  RF05 & Importação de eventos & App A & Cumprido (pré-visualização, validação e relatório de erros). \\
+  RF06 & Vendas e existências & App B & Cumprido (\texttt{sp\_RegistarRecepcaoLoja}, \texttt{sp\_RegistarVenda}, trigger). \\
+  RF07 & Alertas automáticos & Base de dados & Cumprido (\texttt{trg\_EVENTO\_AlertasEEstado}, \texttt{sp\_GerarAlertas}). \\
+  RF08 & Gestão de alertas & App A, B & Cumprido (filtros, \texttt{sp\_ResolverAlerta}, notificações). \\
+  RF09 & Rastreabilidade & App C & Cumprido (\texttt{vw\_RastreabilidadeLote}, pesquisa lote/EAN). \\
+  RF10 & Validação da cadeia & App C & Cumprido (\texttt{sp\_ValidarCadeiaLote}, \texttt{sp\_ValidarTodasCadeias}). \\
+  RF11 & Estatísticas & App B, C & Cumprido (vistas de estatísticas e gráfico \texttt{matplotlib}). \\
+  RF12 & Utilizadores & App C & Cumprido (gestão de utilizadores e perfis via admin). \\
+  \bottomrule
+\end{longtable}
+
+\begin{longtable}{>{\bfseries}p{1.4cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{9.4cm}}
+  \caption{Matriz de cumprimento dos requisitos não funcionais (RNF01--RNF07).}
+  \label{tab:req_nfunc}\\
+  \toprule
+  ID & Requisito & Forma de Verificação \\
+  \midrule
+  \endfirsthead
+  \toprule
+  ID & Requisito & Forma de Verificação \\
+  \midrule
+  \endhead
+  RNF01 & Integridade dos dados & Modelo na 3FN; PKs com \texttt{IDENTITY(1,1)}, FKs, \texttt{UNIQUE}, \texttt{CHECK} e \texttt{NOT NULL}. \\
+  RNF02 & Imutabilidade BookLedger & Trigger \texttt{trg\_BLOCOBOOKLEDGER\_Imutavel}, \texttt{DENY UPDATE/DELETE} e validação SHA-256. \\
+  RNF03 & Segurança & Passwords em hash SHA-256 com salt; consultas parametrizadas; 4 \textit{roles} com privilégio mínimo. \\
+  RNF04 & Atomicidade & Transação única (\texttt{BEGIN TRAN}/\texttt{ROLLBACK}) em \texttt{sp\_RegistarEvento} com \texttt{UPDLOCK, HOLDLOCK}. \\
+  RNF05 & Desempenho & 12 índices não-clusterizados justificados pelas consultas críticas. \\
+  RNF06 & Reprodutibilidade & Script cria e povoa sem erros a partir de BD vazia ($\ge 10$ registos nas tabelas sem CSV). \\
+  RNF07 & Organização do código & Separação UI / lógica / acesso a dados e tratamento de erros claro. \\
+  \bottomrule
+\end{longtable}
+
+% ----------------------------------------------------------------------------
+% 7. TESTES
+% ----------------------------------------------------------------------------
+\chapter{Testes}
+
+Neste capítulo documentam-se os resultados dos seis testes obrigatórios (Secção 13 do enunciado), incluindo a verificação do lote de teste obrigatório \texttt{BAC-NOR-2026-001} (bacalhau da Noruega) ao longo de toda a cadeia até à venda nas cinco lojas.
+
+\section{Teste 1 -- Importação de \texttt{eventos\_com\_erros.csv} (App A)}
+\textit{[Apresentar o resultado da importação das 8 linhas inválidas de \texttt{eventos\_com\_erros.csv} (lote inexistente, tipo \texttt{Teletransporte}, data inválida, temperatura não numérica, GLN inexistente, data anterior à produção, latitude \texttt{123.0000} e correção sem referência/motivo), incluindo captura de ecrã do relatório de erros.]}
+
+\section{Teste 2 -- Alerta de Prioridade Alta e Tratamento (App B)}
+\textit{[Demonstrar a geração automática do alerta de prioridade alta (nível 4 -- Crítico) pela quebra da cadeia de frio superior a 30 minutos no lote \texttt{SAL-NOR-2026-014} (50 minutos fora de 0--2 °C na fronteira de Irún) e a respetiva consulta e resolução na Aplicação B, com captura de ecrã.]}
+
+\section{Teste 3 -- Validação de Cadeia Válida (App C)}
+\textit{[Demonstrar a consulta da rastreabilidade completa do lote obrigatório \texttt{BAC-NOR-2026-001} e a validação da sua cadeia na Aplicação C, comprovando o resultado \texttt{valida} e o registo em \texttt{VALIDACAO}.]}
+
+\section{Teste 4 -- Deteção de Fraude (App C)}
+\textit{[Demonstrar a alteração direta de um evento na base de dados (via ecrã de demonstração de fraude / \texttt{sp\_SimularFraudeEvento}) e a subsequente execução da validação, que deteta \texttt{cadeia\_comprometida}, identifica o bloco/evento exato onde falhou e gera alerta crítico.]}
+
+\section{Teste 5 -- Correção de um Erro por Novo Bloco (App A)}
+\textit{[Demonstrar o registo de um evento do tipo \texttt{Correcao} na Aplicação A apontando para o evento errado com indicação do motivo, confirmando que ambos os eventos permanecem visíveis na linha cronológica e que a cadeia continua válida.]}
+
+\section{Teste 6 -- Tentativa de Venda de Lote Recolhido (App B)}
+\textit{[Demonstrar a tentativa de venda do lote recolhido \texttt{ALF-AND-2026-031} na Aplicação B, comprovando a recusa imediata pela base de dados (mensagem clara ao utilizador) e a preservação do stock e geração de alerta.]}
+
+% ----------------------------------------------------------------------------
+% 8. DISTRIBUICAO DE TAREFAS
+% ----------------------------------------------------------------------------
+\chapter{Distribuição de Tarefas}
+
+\section{Resumo da Distribuição}
+
+\begin{table}[H]
+  \centering
+  \caption{Distribuição de tarefas pelos elementos do grupo.}
+  \label{tab:distribuicao}
+  \begin{tabular}{p{6.5cm} p{7.5cm}}
+    \toprule
+    \textbf{Tarefa} & \textbf{Responsável(eis)} \\
+    \midrule
+    Modelação (DER no ERDPlus e esquema relacional) & Todos os elementos \\
+    Implementação SQL Server e carregamento CSV & Todos os elementos \\
+    Aplicação A (Produtores e Intermediários) & \alunoUmNome\ (\alunoUmNumero) \\
+    Aplicação B (Lojas) & \alunoDoisNome\ (\alunoDoisNumero) \\
+    Aplicação C (Consumidor e Auditoria) & \alunoTresNome\ (\alunoTresNumero) \\
+    Testes integrados e Relatório Técnico & Todos os elementos \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{\alunoUmNome\ (\alunoUmNumero)}
+\textit{[Descrição precisa e detalhada das tarefas realizadas pelo elemento 1, com pseudocódigo ou explicação dos algoritmos principais implementados.]}
+
+\section{\alunoDoisNome\ (\alunoDoisNumero)}
+\textit{[Descrição precisa e detalhada das tarefas realizadas pelo elemento 2, com pseudocódigo ou explicação dos algoritmos principais implementados.]}
+
+\section{\alunoTresNome\ (\alunoTresNumero)}
+\textit{[Descrição precisa e detalhada das tarefas realizadas pelo elemento 3, com pseudocódigo ou explicação dos algoritmos principais implementados.]}
+
+% ----------------------------------------------------------------------------
+% 9. CONCLUSOES
+% ----------------------------------------------------------------------------
+\chapter{Conclusões}
+
+\textit{[Sintetizar os resultados alcançados face aos objetivos iniciais, destacando o que foi totalmente conseguido, eventuais limitações ou funcionalidades não concretizadas (com as respetivas razões) e perspetivas de melhoria futura (por exemplo, integração com códigos QR reais ou replicação distribuída do livro-razão).]}
+
+% ----------------------------------------------------------------------------
+% 10. EPILOGO
+% ----------------------------------------------------------------------------
+\chapter{Epílogo}
+
+\textit{[Reflexão crítica do grupo sobre a Unidade Curricular de Bases de Dados:]}
+\begin{itemize}
+  \item \textbf{Pontos a manter:} \textit{[...]}
+  \item \textbf{Pontos a alterar:} \textit{[...]}
+  \item \textbf{Pontos a eliminar:} \textit{[...]}
+\end{itemize}
+
+% ----------------------------------------------------------------------------
+% 11. DECLARACAO DE UTILIZACAO DE INTELIGENCIA ARTIFICIAL (Sec. 20)
+% ----------------------------------------------------------------------------
+\chapter{Declaração de Utilização de Inteligência Artificial}
+
+% MANTER APENAS UM DOS DOIS MODELOS ABAIXO E PREENCHER OS CAMPOS ENTRE [ ]
+
+\noindent\textbf{Declaração de utilização de inteligência artificial.}
+Os autores declaram que utilizaram as seguintes ferramentas de inteligência artificial: \textit{[indicar nome e versão de cada ferramenta, ex.: Google Antigravity / Gemini]}, com as seguintes finalidades: \textit{[por exemplo, explicação de conceitos, revisão de SQL, depuração de código, estruturação do modelo LaTeX]}, nas seguintes partes do trabalho: \textit{[indicar secções do relatório, scripts ou aplicações]}. Os resultados obtidos foram verificados e alterados da seguinte forma: \textit{[descrever como o grupo testou, validou e adaptou cada parte]}. As restantes partes foram realizadas sem inteligência artificial. Os autores compreendem todo o trabalho entregue e assumem a responsabilidade pelo seu conteúdo.
+
+% --- Caso NAO tenham utilizado IA, substituir o paragrafo acima por: ---
+% \noindent\textbf{Declaração de não utilização de inteligência artificial.}
+% Os autores declaram que não utilizaram ferramentas de inteligência artificial
+% generativa na realização deste trabalho.
+
+\vspace{1.8cm}
+\noindent\localData
+
+\vspace{1.5cm}
+\begin{tabular}{@{}p{4.6cm} p{0.6cm} p{4.6cm} p{0.6cm} p{4.6cm}@{}}
+  \hrulefill & & \hrulefill & & \hrulefill \\
+  \centering\small \alunoUmNome\ (\alunoUmNumero) & &
+  \centering\small \alunoDoisNome\ (\alunoDoisNumero) & &
+  \centering\small \alunoTresNome\ (\alunoTresNumero)
+\end{tabular}
+
+% ----------------------------------------------------------------------------
+% 12. REFERENCIAS BIBLIOGRAFICAS
+% ----------------------------------------------------------------------------
+\nocite{*} % Remover quando todas as referencias estiverem citadas no texto
+\printbibliography[heading=bibnumbered, title={Referências Bibliográficas}]
+
+% ----------------------------------------------------------------------------
+% 13. ANEXOS
+% ----------------------------------------------------------------------------
+\chapter{Anexos}
+
+\textit{[Incluir aqui elementos acessórios que não foram desenvolvidos pelos autores, tais como a estrutura detalhada dos ficheiros CSV disponibilizados pelos docentes ou especificações de normas GS1/ASAE/DGAV consultadas~\cite{gs1_standards,openfoodfacts}.]}
+
+% ----------------------------------------------------------------------------
+% 14. APENDICES
+% ----------------------------------------------------------------------------
+\chapter{Apêndices}
+
+\section{Excerto do Script SQL de Criação das Tabelas e Restrições}
+\textit{[Incluir aqui os excertos principais do script \texttt{Bd\_arch\_sql.sql} desenvolvidos pelo grupo (criação da base de dados, tabelas, restrições, \textit{triggers}, \textit{stored procedures}, vistas e \textit{roles}), bem como um excerto dos dados inseridos.]}
+
+\begin{lstlisting}[language=TSQL, caption={Excerto da criação da tabela \texttt{BLOCOBOOKLEDGER}.}]
+CREATE TABLE dbo.BLOCOBOOKLEDGER (
+    id_bloco          INT IDENTITY(1,1) NOT NULL,
+    hash_anterior     CHAR(64)          NOT NULL,
+    hash_atual        CHAR(64)          NOT NULL,
+    valor_aleatorio   BIGINT            NOT NULL,
+    data_hora_registo DATETIME          NOT NULL CONSTRAINT DF_BLOCO_data DEFAULT (GETDATE()),
+    id_evento         INT               NOT NULL,
+    id_lote           INT               NOT NULL,
+
+    CONSTRAINT PK_BLOCOBOOKLEDGER PRIMARY KEY (id_bloco),
+    CONSTRAINT FK_BLOCO_EVENTO FOREIGN KEY (id_evento) REFERENCES dbo.EVENTO(id_evento),
+    CONSTRAINT FK_BLOCO_LOTE   FOREIGN KEY (id_lote)   REFERENCES dbo.LOTE(id_lote),
+    CONSTRAINT UQ_BLOCO_hash_atual         UNIQUE (hash_atual),
+    CONSTRAINT UQ_BLOCO_id_evento          UNIQUE (id_evento),
+    CONSTRAINT UQ_BLOCO_lote_hash_anterior UNIQUE (id_lote, hash_anterior),
+    CONSTRAINT CK_BLOCO_hashes CHECK (LEN(hash_anterior) = 64 AND LEN(hash_atual) = 64)
+);
+\end{lstlisting}
+
+\end{document}
